@@ -9,9 +9,7 @@ import {AaveV3Ethereum, AaveV3EthereumAssets} from 'aave-address-book/AaveV3Ethe
 import {AaveV4EthereumAssets, AaveV4EthereumHubs, AaveV4EthereumTokenizationSpokes} from 'aave-address-book/AaveV4Ethereum.sol';
 import {GovernanceV3Ethereum} from 'aave-address-book/GovernanceV3Ethereum.sol';
 import {GhoEthereum} from 'aave-address-book/GhoEthereum.sol';
-import {MiscEthereum} from 'aave-address-book/MiscEthereum.sol';
 import {ProtocolV3TestBase} from 'aave-helpers/src/ProtocolV3TestBase.sol';
-import {IAaveCLRobotOperator} from 'src/interfaces/IAaveCLRobotOperator.sol';
 import {IFixedPriceStrategy4626} from 'src/interfaces/IFixedPriceStrategy4626.sol';
 import {IGhoReserve} from 'src/interfaces/IGhoReserve.sol';
 import {IGhoToken} from 'src/interfaces/IGhoToken.sol';
@@ -42,9 +40,6 @@ contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase 
     uint256 unfreezeLowerBound;
     uint256 unfreezeUpperBound;
   }
-
-  // LINK left in the cancelled USDC keeper (funded at registration and never spent)
-  uint256 internal constant KEEPER_REMAINING_LINK = 80 ether;
 
   AaveV4Ethereum_MainnetGSMMigration_20261022 internal v4Proposal;
   AaveV3Ethereum_MainnetGSMMigration_20261022 internal proposal;
@@ -85,46 +80,16 @@ contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase 
     reserveConfigChangesTest(AaveV3Ethereum.POOL, address(proposal), updatedAssets);
   }
 
-  /// --- Seize old USDC GSM ---
-
-  function test_oldUsdcGsmFeesDistributedToTreasury() public {
-    uint256 fees = IGsm(GhoEthereum.GSM_USDC).getAccruedFees();
-    assertGt(fees, 0, 'no USDC GSM fees to distribute');
-    assertEq(GHO.balanceOf(GhoEthereum.GSM_USDC), fees, 'USDC GSM GHO balance != fees');
-
-    uint256 collectorGhoBefore = GHO.balanceOf(COLLECTOR);
-    uint256 usedBefore = GHO_RESERVE.getUsed(GhoEthereum.GSM_USDC);
-
-    executePayload(vm, address(proposal));
-
-    assertEq(IGsm(GhoEthereum.GSM_USDC).getAccruedFees(), 0, 'USDC GSM fees not distributed');
-    assertEq(GHO.balanceOf(GhoEthereum.GSM_USDC), 0, 'USDC GSM still holds GHO');
-
-    // Collector receives the fees and pays the USDC GSM used GHO. Any unbooked yield is drawn from
-    // the reserve as fees and restored again by burnAfterSeize, so it nets out.
-    assertEq(
-      GHO.balanceOf(COLLECTOR),
-      collectorGhoBefore + fees - usedBefore,
-      'unexpected collector GHO balance'
-    );
-  }
-
-  function test_oldUsdcGsmSeized() public {
-    assertFalse(IGsm(GhoEthereum.GSM_USDC).getIsSeized(), 'USDC GSM seized before');
-
-    executePayload(vm, address(proposal));
-
-    _assertSeized(GhoEthereum.GSM_USDC);
-  }
-
-  /// --- Grant access to new GSMs ---
+  /// --- Grant access to new GSM ---
 
   function test_newGsmRegisteredInGhoReserve() public {
     assertFalse(GHO_RESERVE.isEntity(proposal.NEW_GSM_USDC()), 'USDC GSM entity before');
+    uint256 totalEntitiesBefore = GHO_RESERVE.totalEntities();
 
     executePayload(vm, address(proposal));
 
     assertTrue(GHO_RESERVE.isEntity(proposal.NEW_GSM_USDC()), 'USDC GSM not an entity');
+    assertEq(GHO_RESERVE.totalEntities(), totalEntitiesBefore + 1, 'wrong total entities');
     assertEq(
       GHO_RESERVE.getLimit(proposal.NEW_GSM_USDC()),
       proposal.RESERVE_LIMIT_GSM_USDC(),
@@ -134,10 +99,13 @@ contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase 
 
   function test_newGsmInRegistry() public {
     assertFalse(_isInRegistry(proposal.NEW_GSM_USDC()), 'USDC GSM in registry before');
+    IGsmRegistry registry = IGsmRegistry(GhoEthereum.GSM_REGISTRY);
+    uint256 lengthBefore = registry.getGsmListLength();
 
     executePayload(vm, address(proposal));
 
     assertTrue(_isInRegistry(proposal.NEW_GSM_USDC()), 'USDC GSM not in registry');
+    assertEq(registry.getGsmListLength(), lengthBefore + 1, 'wrong registry length');
   }
 
   function test_newGsmRoles_USDC() public {
@@ -211,41 +179,14 @@ contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase 
     );
   }
 
-  /// --- Burn after seize ---
-
-  function test_oldUsdcGsmUsedGhoRestored() public {
-    assertGt(GHO_RESERVE.getUsed(GhoEthereum.GSM_USDC), 0, 'USDC GSM used is zero before');
-
-    executePayload(vm, address(proposal));
-
-    assertEq(GHO_RESERVE.getUsed(GhoEthereum.GSM_USDC), 0, 'USDC GSM used not restored');
-  }
-
-  function test_ghoSupplyUnchangedAndReserveRestored() public {
+  function test_ghoSupplyAndReserveUnchanged() public {
     uint256 ghoSupplyBefore = GHO.totalSupply();
     uint256 reserveBalanceBefore = GHO.balanceOf(address(GHO_RESERVE));
-    uint256 usedUsdc = GHO_RESERVE.getUsed(GhoEthereum.GSM_USDC);
 
     executePayload(vm, address(proposal));
 
     assertEq(GHO.totalSupply(), ghoSupplyBefore, 'GHO supply changed');
-    // Only the USDC GSM used GHO returns to the reserve
-    assertEq(
-      GHO.balanceOf(address(GHO_RESERVE)),
-      reserveBalanceBefore + usedUsdc,
-      'unexpected GhoReserve GHO balance'
-    );
-  }
-
-  function test_executorHoldsNoTokensAfterExecution() public {
-    executePayload(vm, address(proposal));
-
-    assertEq(GHO.balanceOf(EXECUTOR), 0, 'executor holds GHO');
-    assertEq(
-      IERC20(AaveV3EthereumAssets.LINK_UNDERLYING).balanceOf(EXECUTOR),
-      0,
-      'executor holds LINK'
-    );
+    assertEq(GHO.balanceOf(address(GHO_RESERVE)), reserveBalanceBefore, 'GhoReserve GHO changed');
   }
 
   /// --- New OracleSwapFreezer ---
@@ -258,124 +199,36 @@ contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase 
     );
   }
 
-  /// --- Revoke access of old USDC GSM ---
+  /// --- Existing GSMs untouched ---
 
-  function test_oldUsdcGsmRemovedFromGhoReserve() public {
-    assertTrue(GHO_RESERVE.isEntity(GhoEthereum.GSM_USDC), 'USDC GSM not an entity before');
-    uint256 totalEntitiesBefore = GHO_RESERVE.totalEntities();
-
-    executePayload(vm, address(proposal));
-
-    assertFalse(GHO_RESERVE.isEntity(GhoEthereum.GSM_USDC), 'USDC GSM still an entity');
-    assertEq(GHO_RESERVE.getLimit(GhoEthereum.GSM_USDC), 0, 'USDC GSM limit not zero');
-    // old USDC GSM removed, new USDC GSM added
-    assertEq(GHO_RESERVE.totalEntities(), totalEntitiesBefore, 'wrong total entities');
+  function test_oldGsmUntouched_USDC() public {
+    _assertOldGsmUntouched(IGsm(GhoEthereum.GSM_USDC), AaveV3EthereumAssets.USDC_STATA_TOKEN);
   }
 
-  function test_oldUsdcGsmRemovedFromRegistry() public {
-    assertTrue(_isInRegistry(GhoEthereum.GSM_USDC), 'USDC GSM not in registry before');
-    uint256 lengthBefore = IGsmRegistry(GhoEthereum.GSM_REGISTRY).getGsmListLength();
-
-    executePayload(vm, address(proposal));
-
-    assertFalse(_isInRegistry(GhoEthereum.GSM_USDC), 'USDC GSM still in registry');
-    // old USDC GSM removed, new USDC GSM added
-    assertEq(
-      IGsmRegistry(GhoEthereum.GSM_REGISTRY).getGsmListLength(),
-      lengthBefore,
-      'wrong registry length'
-    );
+  function test_oldGsmUntouched_USDT() public {
+    _assertOldGsmUntouched(IGsm(GhoEthereum.GSM_USDT), AaveV3EthereumAssets.USDT_STATA_TOKEN);
   }
 
-  function test_oldUsdcGsmRolesRevoked() public {
-    _assertOldGsmRolesRevoked(GhoEthereum.GSM_USDC, GhoEthereum.GSM_USDC_ORACLE_SWAP_FREEZER);
+  function test_oldGsmRolesKept_USDC() public {
+    _assertOldGsmRolesKept(IGsm(GhoEthereum.GSM_USDC), GhoEthereum.GSM_USDC_ORACLE_SWAP_FREEZER);
   }
 
-  /// --- Old USDT GSM untouched ---
-
-  function test_oldUsdtGsmUntouched() public {
-    IGsm gsm = IGsm(GhoEthereum.GSM_USDT);
-    IERC20 stataUsdt = IERC20(AaveV3EthereumAssets.USDT_STATA_TOKEN);
-    uint256 exposureCapBefore = gsm.getExposureCap();
-    uint256 exposureBefore = gsm.getAvailableLiquidity();
-    uint256 stataBefore = stataUsdt.balanceOf(address(gsm));
-    uint256 usedBefore = GHO_RESERVE.getUsed(address(gsm));
-    uint256 limitBefore = GHO_RESERVE.getLimit(address(gsm));
-    uint256 feesBefore = gsm.getAccruedFees();
-    address feeStrategyBefore = gsm.getFeeStrategy();
-    assertGt(exposureBefore, 0, 'USDT GSM empty before');
-
-    executePayload(vm, address(proposal));
-
-    assertFalse(gsm.getIsSeized(), 'USDT GSM seized');
-    assertFalse(gsm.getIsFrozen(), 'USDT GSM frozen');
-    assertEq(gsm.getExposureCap(), exposureCapBefore, 'USDT GSM exposure cap changed');
-    assertEq(gsm.getAvailableLiquidity(), exposureBefore, 'USDT GSM exposure changed');
-    assertEq(stataUsdt.balanceOf(address(gsm)), stataBefore, 'stataUSDT moved');
-    assertEq(gsm.getAccruedFees(), feesBefore, 'USDT GSM fees changed');
-    assertEq(gsm.getFeeStrategy(), feeStrategyBefore, 'USDT GSM fee strategy changed');
-    assertTrue(GHO_RESERVE.isEntity(address(gsm)), 'USDT GSM removed from reserve');
-    assertEq(GHO_RESERVE.getUsed(address(gsm)), usedBefore, 'USDT GSM used changed');
-    assertEq(GHO_RESERVE.getLimit(address(gsm)), limitBefore, 'USDT GSM limit changed');
-    assertTrue(_isInRegistry(address(gsm)), 'USDT GSM removed from registry');
-  }
-
-  function test_oldUsdtGsmRolesKept() public {
-    IGsm gsm = IGsm(GhoEthereum.GSM_USDT);
-    bytes32 swapFreezerRole = proposal.SWAP_FREEZER_ROLE();
-    bytes32 configuratorRole = proposal.CONFIGURATOR_ROLE();
-
-    executePayload(vm, address(proposal));
-
-    assertTrue(
-      gsm.hasRole(swapFreezerRole, GhoEthereum.GSM_USDT_ORACLE_SWAP_FREEZER),
-      'freezer role revoked'
-    );
-    assertTrue(gsm.hasRole(swapFreezerRole, EXECUTOR), 'executor freezer role revoked');
-    assertTrue(gsm.hasRole(configuratorRole, GhoEthereum.GHO_GSM_STEWARD), 'steward role revoked');
-    assertTrue(gsm.hasRole(configuratorRole, EXECUTOR), 'executor configurator role revoked');
-    assertFalse(gsm.hasRole(proposal.LIQUIDATOR_ROLE(), EXECUTOR), 'executor is liquidator');
-  }
-
-  function test_oldUsdcOracleSwapFreezerKeeperLinkWithdrawn() public {
-    IAaveCLRobotOperator operator = IAaveCLRobotOperator(MiscEthereum.AAVE_CL_ROBOT_OPERATOR);
-    IERC20 link = IERC20(AaveV3EthereumAssets.LINK_UNDERLYING);
-    assertEq(
-      _keeperIdOf(GhoEthereum.GSM_USDC_ORACLE_SWAP_FREEZER),
-      proposal.EXISTING_ORACLE_SWAP_FREEZER_USDC(),
-      'wrong existing USDC keeper id'
-    );
-    uint256 collectorLinkBefore = link.balanceOf(COLLECTOR);
-
-    executePayload(vm, address(proposal));
-
-    assertEq(
-      link.balanceOf(COLLECTOR),
-      collectorLinkBefore + KEEPER_REMAINING_LINK,
-      'keeper LINK not withdrawn to the collector'
-    );
-
-    operator.withdrawLink(proposal.EXISTING_ORACLE_SWAP_FREEZER_USDC());
-    assertEq(
-      link.balanceOf(COLLECTOR),
-      collectorLinkBefore + KEEPER_REMAINING_LINK,
-      'keeper still holds LINK'
-    );
+  function test_oldGsmRolesKept_USDT() public {
+    _assertOldGsmRolesKept(IGsm(GhoEthereum.GSM_USDT), GhoEthereum.GSM_USDT_ORACLE_SWAP_FREEZER);
   }
 
   /// --- Post-execution behaviour ---
 
-  function test_oldUsdcGsmUnusable() public {
-    executePayload(vm, address(proposal));
-
-    vm.expectRevert(bytes('GSM_SEIZED'));
-    IGsm(GhoEthereum.GSM_USDC).buyAsset(1e6, address(this));
-    vm.expectRevert(bytes('GSM_SEIZED'));
-    IGsm(GhoEthereum.GSM_USDC).sellAsset(1e6, address(this));
+  function test_oldGsmBothLanesOpen_USDC() public {
+    _assertGsmOperational(
+      IGsm(GhoEthereum.GSM_USDC),
+      AaveV3EthereumAssets.USDC_UNDERLYING,
+      100_000e6
+    );
   }
 
   function test_newGsmOperational_USDC() public {
-    _assertNewGsmOperational(
+    _assertGsmOperational(
       IGsm(proposal.NEW_GSM_USDC()),
       AaveV3EthereumAssets.USDC_UNDERLYING,
       100_000e6
@@ -391,17 +244,6 @@ contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase 
   }
 
   /// --- Helpers ---
-
-  function _assertSeized(address gsm) internal view {
-    assertTrue(IGsm(gsm).getIsSeized(), 'GSM not seized');
-    assertEq(IGsm(gsm).getExposureCap(), 0, 'seized GSM exposure cap not zero');
-    assertEq(IGsm(gsm).getAvailableLiquidity(), 0, 'seized GSM exposure not zero');
-    assertEq(
-      IERC20(IGsm(gsm).UNDERLYING_ASSET()).balanceOf(gsm),
-      0,
-      'seized GSM still holds underlying'
-    );
-  }
 
   function _assertNewGsmRoles(IGsm gsm, address freezer) internal {
     assertFalse(gsm.hasRole(gsm.SWAP_FREEZER_ROLE(), freezer), 'freezer role before');
@@ -508,31 +350,7 @@ contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase 
     assertFalse(gsm.getIsFrozen(), 'GSM not unfrozen on repeg');
   }
 
-  function _assertOldGsmRolesRevoked(address gsm, address oldFreezer) internal {
-    bytes32 swapFreezerRole = proposal.SWAP_FREEZER_ROLE();
-    bytes32 configuratorRole = proposal.CONFIGURATOR_ROLE();
-    assertTrue(IGsm(gsm).hasRole(swapFreezerRole, oldFreezer), 'freezer role missing before');
-    assertTrue(IGsm(gsm).hasRole(swapFreezerRole, EXECUTOR), 'executor freezer missing before');
-    assertTrue(
-      IGsm(gsm).hasRole(configuratorRole, GhoEthereum.GHO_GSM_STEWARD),
-      'steward role missing before'
-    );
-
-    executePayload(vm, address(proposal));
-
-    assertFalse(IGsm(gsm).hasRole(swapFreezerRole, oldFreezer), 'freezer role not revoked');
-    assertFalse(IGsm(gsm).hasRole(swapFreezerRole, EXECUTOR), 'executor freezer not revoked');
-    assertFalse(
-      IGsm(gsm).hasRole(proposal.LIQUIDATOR_ROLE(), EXECUTOR),
-      'executor liquidator not revoked'
-    );
-    assertFalse(
-      IGsm(gsm).hasRole(configuratorRole, GhoEthereum.GHO_GSM_STEWARD),
-      'steward role not revoked'
-    );
-  }
-
-  function _assertNewGsmOperational(IGsm gsm, address asset, uint256 assetAmount) internal {
+  function _assertGsmOperational(IGsm gsm, address asset, uint256 assetAmount) internal {
     executePayload(vm, address(proposal));
 
     address share = gsm.UNDERLYING_ASSET();
@@ -563,6 +381,49 @@ contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase 
     assertEq(ghoSold, ghoNeeded, 'wrong GHO sold');
     assertEq(IERC20(share).balanceOf(address(this)), sharesToBuy, 'shares not received');
     assertEq(GHO.balanceOf(address(this)), ghoBought - ghoSold, 'GHO not paid');
+  }
+
+  function _assertOldGsmUntouched(IGsm gsm, address stataToken) internal {
+    uint256 exposureCapBefore = gsm.getExposureCap();
+    uint256 exposureBefore = gsm.getAvailableLiquidity();
+    uint256 stataBefore = IERC20(stataToken).balanceOf(address(gsm));
+    uint256 usedBefore = GHO_RESERVE.getUsed(address(gsm));
+    uint256 limitBefore = GHO_RESERVE.getLimit(address(gsm));
+    uint256 feesBefore = gsm.getAccruedFees();
+    address feeStrategyBefore = gsm.getFeeStrategy();
+    assertEq(gsm.UNDERLYING_ASSET(), stataToken, 'unexpected GSM underlying');
+    assertGt(exposureBefore, 0, 'GSM empty before');
+    assertGt(exposureCapBefore, 0, 'GSM exposure cap zero before');
+    assertFalse(gsm.getIsSeized(), 'GSM seized before');
+    assertFalse(gsm.getIsFrozen(), 'GSM frozen before');
+
+    executePayload(vm, address(proposal));
+
+    assertFalse(gsm.getIsSeized(), 'GSM seized');
+    assertFalse(gsm.getIsFrozen(), 'GSM frozen');
+    assertEq(gsm.getExposureCap(), exposureCapBefore, 'GSM exposure cap changed');
+    assertEq(gsm.getAvailableLiquidity(), exposureBefore, 'GSM exposure changed');
+    assertEq(IERC20(stataToken).balanceOf(address(gsm)), stataBefore, 'stataToken moved');
+    assertEq(gsm.getAccruedFees(), feesBefore, 'GSM fees changed');
+    assertEq(gsm.getFeeStrategy(), feeStrategyBefore, 'GSM fee strategy changed');
+    assertTrue(GHO_RESERVE.isEntity(address(gsm)), 'GSM removed from reserve');
+    assertEq(GHO_RESERVE.getUsed(address(gsm)), usedBefore, 'GSM used changed');
+    assertEq(GHO_RESERVE.getLimit(address(gsm)), limitBefore, 'GSM limit changed');
+    assertTrue(_isInRegistry(address(gsm)), 'GSM removed from registry');
+  }
+
+  function _assertOldGsmRolesKept(IGsm gsm, address freezer) internal {
+    bytes32 swapFreezerRole = proposal.SWAP_FREEZER_ROLE();
+    bytes32 configuratorRole = proposal.CONFIGURATOR_ROLE();
+
+    executePayload(vm, address(proposal));
+
+    assertTrue(gsm.hasRole(bytes32(0), EXECUTOR), 'executor admin revoked');
+    assertTrue(gsm.hasRole(swapFreezerRole, freezer), 'freezer role revoked');
+    assertTrue(gsm.hasRole(swapFreezerRole, EXECUTOR), 'executor freezer role revoked');
+    assertTrue(gsm.hasRole(configuratorRole, GhoEthereum.GHO_GSM_STEWARD), 'steward role revoked');
+    assertTrue(gsm.hasRole(configuratorRole, EXECUTOR), 'executor configurator role revoked');
+    assertFalse(gsm.hasRole(gsm.LIQUIDATOR_ROLE(), EXECUTOR), 'executor is liquidator');
   }
 
   function _assertStewardCanUpdateExposureCap(IGsm gsm) internal {
@@ -601,16 +462,6 @@ contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase 
       if (registry.getGsmAtIndex(i) == gsm) return true;
     }
     return false;
-  }
-
-  /// @dev returns the active robot operator keeper id of an upkeep contract, 0 if none
-  function _keeperIdOf(address upkeep) internal view returns (uint256) {
-    IAaveCLRobotOperator operator = IAaveCLRobotOperator(MiscEthereum.AAVE_CL_ROBOT_OPERATOR);
-    uint256[] memory ids = operator.getKeepersList();
-    for (uint256 i; i < ids.length; ++i) {
-      if (operator.getKeeperInfo(ids[i]).upkeep == upkeep) return ids[i];
-    }
-    return 0;
   }
 
   function _mockAssetPrice(address asset, uint256 price) internal {
