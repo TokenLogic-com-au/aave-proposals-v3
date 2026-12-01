@@ -25,8 +25,8 @@ contract AaveV3Ethereum_GhoRouterLaunch_20261130_Test is ProtocolV3TestBase {
   AaveV3Ethereum_GhoRouterLaunch_20261130 internal proposal;
   IGhoRouter internal router;
 
-  address internal constant USER = address(0xA11CE);
   uint256 internal constant USD_AMOUNT = 100_000e6;
+  address internal immutable USER = makeAddr('external-user');
 
   function setUp() public {
     // TODO: bump the fork block past the GhoRouter deployment
