@@ -15,8 +15,7 @@ import {IGhoRouter} from '../interfaces/IGhoRouter.sol';
  */
 contract AaveV3Ethereum_GhoRouterLaunch_20261130 is IProposalGenericExecutor {
   // TODO: replace with the deployed GhoRouter (owner: EXECUTOR_LVL_1, guardian: PROTOCOL_GUARDIAN).
-  // Placeholder is the sGHO address until deployment.
-  address public constant GHO_ROUTER = 0xE1753F2e00940cC31213dd92013cF019DFE4ca1d;
+  address public constant GHO_ROUTER = address(0);
 
   function execute() external {
     IGhoRouter(GHO_ROUTER).allowGsm(GhoEthereum.GSM_USDC);

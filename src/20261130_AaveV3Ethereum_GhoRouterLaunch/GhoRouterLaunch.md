@@ -11,29 +11,20 @@ This proposal activates the GhoRouter on Ethereum, as approved in the [ARFC] sGH
 
 ## Motivation
 
-Without the router, converting USDC to sGHO takes three separate operations: deposit USDC into stataUSDC, sell stataUSDC on the GSM for GHO, then deposit GHO into sGHO. The GhoRouter performs the full flow atomically, in both directions.
+As an example, without the router, converting USDC to sGHO takes three separate operations: deposit USDC into stataUSDC, sell stataUSDC on the GSM for GHO, then deposit GHO into sGHO. The GhoRouter performs the full flow atomically, in both directions.
 
 This removes conversion friction for new depositors and gives centralised exchanges and DeFi protocols a single integration point for one-click sGHO entry and exit.
 
 ## Specification
 
-The GhoRouter has been deployed at [`TODO`](https://etherscan.io/address/TODO) from [aave-dao/gho-origin#50](https://github.com/aave-dao/gho-origin/pull/50) (merge commit `6a55485f498abb4a6a9261636d452a432488c9d0`), with the following roles set at deployment:
+The GhoRouter has been deployed at [`TODO`](https://etherscan.io/address/TODO) with the following two addresses and permissions:
 
 | Role     | Holder                                                              | Permissions                                                                                          |
 | -------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Owner    | Governance Level 1 Executor                                         | Allow and revoke GSMs, manage the underlying to static aToken mapping, pause, unpause, rescue tokens |
 | Guardian | Aave Protocol Guardian `0x2CFe3ec4d5a6811f4B8067F0DE7e47DfA938Aa30` | Pause only                                                                                           |
 
-The ARFC does not name the router owner or guardian. Governance owns the router, and the guardian matches the sGHO `PAUSE_GUARDIAN_ROLE` holder set in the sGHO Launch AIP.
-
-This proposal configures the router:
-
-| Action            | Parameters                                                                                                                                                             |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `allowGsm`        | [GSM USDC](https://etherscan.io/address/0x3A3868898305f04beC7FEa77BecFf04C13444112) (settles in waEthUSDC)                                                             |
-| `allowGsm`        | [GSM USDT](https://etherscan.io/address/0x882285E62656b9623AF136Ce3078c6BdCc33F5E3) (settles in waEthUSDT)                                                             |
-| `setTokenToStata` | [USDC](https://etherscan.io/address/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48) → [waEthUSDC](https://etherscan.io/address/0xD4fa2D31b7968E448877f69A96DE69f5de8cD23E) |
-| `setTokenToStata` | [USDT](https://etherscan.io/address/0xdAC17F958D2ee523a2206206994597C13D831ec7) → [waEthUSDT](https://etherscan.io/address/0x7Bc3485026Ac48b6cf9BaF0A377477Fff5703Af8) |
+Governance owns the router, and the guardian matches the sGHO `PAUSE_GUARDIAN_ROLE` holder set in the sGHO Launch AIP.
 
 Once configured, the router supports the following routes:
 
@@ -46,11 +37,20 @@ Once configured, the router supports the following routes:
 | GHO                      | USDC, USDT or stataToken | GSM buy (unwrapping if needed)               |
 | sGHO                     | USDC, USDT or stataToken | sGHO redeem, then GSM buy                    |
 
+The functions needed for this set up are listed below:
+
+| Action            | Parameters                                                                                                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `allowGsm`        | [GSM USDC](https://etherscan.io/address/0x3A3868898305f04beC7FEa77BecFf04C13444112) (settles in waEthUSDC)                                                             |
+| `allowGsm`        | [GSM USDT](https://etherscan.io/address/0x882285E62656b9623AF136Ce3078c6BdCc33F5E3) (settles in waEthUSDT)                                                             |
+| `setTokenToStata` | [USDC](https://etherscan.io/address/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48) → [waEthUSDC](https://etherscan.io/address/0xD4fa2D31b7968E448877f69A96DE69f5de8cD23E) |
+| `setTokenToStata` | [USDT](https://etherscan.io/address/0xdAC17F958D2ee523a2206206994597C13D831ec7) → [waEthUSDT](https://etherscan.io/address/0x7Bc3485026Ac48b6cf9BaF0A377477Fff5703Af8) |
+
 Every swap enforces a minimum output and a deadline. The router holds no funds between transactions. Any input the GSM does not use is returned to the caller.
 
 ### Security
 
-The GhoRouter was reviewed by ChainSecurity at commit `0082416`. The only source change since then turns two `@notice` tags into `@dev`. The final report will be published against the merge commit: `TODO`.
+The GhoRouter was reviewed by ChainSecurity at commit `0082416`. The audit can be found in the `gho-origin` repository.
 
 ## References
 
