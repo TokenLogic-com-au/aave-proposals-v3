@@ -2,19 +2,25 @@
 
 This guide describes how we expect a proposal PR to look. It is a general guide, not a complete rule book. When a case is not covered, follow the latest merged proposal of the same type, or ask in the PR.
 
-For tooling, read the [README](./README.md), the [Generator Guide](./generator/README.md), the [Testing Guide](./docs/TESTING_GUIDE.md) and the [Glossary](./docs/GLOSSARY.md). The [PR template](./.github/PULL_REQUEST_TEMPLATE.md) has the checklist.
+Each document covers one part of the work:
+
+- [README](./README.md): the governance flow, setup, deployment and proposal creation.
+- [Generator Guide](./generator/README.md): how to create the proposal files.
+- [Testing Guide](./docs/TESTING_GUIDE.md): how to run the tests and read the diffs.
+- [Glossary](./docs/GLOSSARY.md): the terms used in these documents.
+- This guide: what a proposal PR must contain before review.
+- [PR template](./.github/PULL_REQUEST_TEMPLATE.md): the pre-review checklist.
 
 ## Before you ask for a review
 
-1. Rebase on the latest `main`, then run `forge install` and `pnpm install`.
+1. Rebase on the latest `main`, then run the [setup](./README.md#setup) again.
 2. Run `pnpm lint:fix` and commit the result.
-3. Run the tests with `FOUNDRY_PROFILE=test make test-contract filter=<ContractName>`. For zkSync, use the command that the generator writes in the test file.
-4. Commit the new reports in `diffs/`.
-5. Remove TODOs, placeholders, unused code and files that are not part of your proposal.
+3. [Run the tests](./docs/TESTING_GUIDE.md#running-tests) and commit the new reports in `diffs/`.
+4. Go through the [PR template](./.github/PULL_REQUEST_TEMPLATE.md) checklist.
 
 ## Generator and naming
 
-- Create the proposal with `pnpm generate` and keep `config.ts` in the proposal folder as the source of truth. To change an input, edit `config.ts` and generate again.
+- Create the proposal with the [generator](./generator/README.md). Keep `config.ts` in the proposal folder as the source of truth. To change an input, edit `config.ts` and [generate again](./generator/README.md#config-file-mode).
 - Fix a gap in the generator in its own PR. Until it merges, list each manual change to a generated file in the PR description.
 - Choose the `shortName` once. Write it in PascalCase, with acronyms in uppercase (`GHO`, `GSM`, `CCIP`, `EMode`). Do not rename generated files by hand.
 - Use token symbols exactly as the address book writes them.
@@ -23,9 +29,9 @@ For tooling, read the [README](./README.md), the [Generator Guide](./generator/R
 
 - Check every value against the latest forum post, the risk provider's post and the Snapshot vote. If they disagree, ask the proposal author before you write code.
 - Read the live state first. Change only what the proposal changes, use `EngineFlags.KEEP_CURRENT` for the rest, and remove updates that change nothing.
-- Prefer the config engine and existing helpers to raw calls. Keep `execute()` short and easy to read.
+- Prefer the [config engine](./README.md#config-engine-aave-v3-origin) and existing helpers to raw calls. Keep `execute()` short and easy to read.
 - A payload holds no storage, because it runs through `delegatecall`. Contracts that the payload needs are deployed and verified before the AIP.
-- Take addresses and IDs from the address book. If a value is missing there, add it to the address book first. Give repeated values a named constant.
+- If a value is missing from the address book, add it there first. Give repeated values a named constant.
 - Take token amounts from live balances, and allow for rounding and interest that accrues before execution.
 
 ## Interfaces
@@ -51,15 +57,15 @@ Every interface has a NatSpec header with `@title`, `@notice` and a source line:
 
 ## Tests
 
-- Keep the default end-to-end test of the framework on every network that the payload touches.
+- Keep the [default test suite](./docs/TESTING_GUIDE.md#default-test-suite) on every network that the payload touches.
 - Assert the state before and after `executePayload`. A test must fail if you remove a line of the payload.
 - Take expected values from an independent source, such as the address book, an on-chain read or a hand-computed value. Never from the payload under test.
 - Test the user flow that the proposal enables, for example a supply and borrow in a new eMode.
-- Pin a recent fork block and use the same block in `config.ts` and the tests.
+- Use the same [fork block](./docs/TESTING_GUIDE.md#selecting-fork-block) in `config.ts` and the tests.
 
 ## AIP text
 
-- The AIP text describes what the payload does, and its numbers, addresses and networks match the payload. If the payload differs from the forum post, say so.
+- The [AIP text](./README.md#2-create-an-aip) describes what the payload does, and its numbers, addresses and networks match the payload. If the payload differs from the forum post, say so.
 - Use the template sections: Simple Summary, Motivation, Specification, References, Copyright.
 - Use the same title, author and links in the front matter, `config.ts` and the payload NatSpec.
 - Link addresses to the block explorer of their chain, and link external code at a commit.

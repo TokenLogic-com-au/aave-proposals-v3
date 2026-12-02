@@ -21,12 +21,14 @@
 ## Running Tests
 
 ```bash
-# Run all tests
-forge test
-
 # Test specific contract
-make test-contract filter=ProposalName
+FOUNDRY_PROFILE=test make test-contract filter=ProposalName
+
+# Run all tests
+FOUNDRY_PROFILE=test forge test
 ```
+
+Use the `test` profile, as CI does. The `default` profile compiles for an older EVM version. For zkSync, use the command that the generator writes in the test file.
 
 See [Foundry Book](https://book.getfoundry.sh/) for detailed forge commands.
 
@@ -63,11 +65,12 @@ The `defaultTest()` helper (from `ProtocolV3TestBase`) captures before/after sta
 
 ## Snapshot Diffs
 
-After running tests, review generated diffs in `diffs/` directory to verify state changes match proposal specifications.
+After running tests, review generated diffs in `diffs/` directory to verify state changes match proposal specifications. Commit the new reports with the proposal.
 
 ## See Also
 
 - [README.md](../README.md) - Repository overview and architecture
+- [Contributing Guide](../CONTRIBUTING.md) - What a proposal PR must contain, including tests
 - [Generator Guide](../generator/README.md) - Creating proposals
 - [GLOSSARY.md](./GLOSSARY.md) - Repository terminology
 - [Foundry Book](https://book.getfoundry.sh/) - Foundry documentation
