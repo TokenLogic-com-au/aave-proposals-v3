@@ -2,6 +2,7 @@
 pragma solidity ^0.8.0;
 
 import {IERC20} from 'openzeppelin-contracts/contracts/token/ERC20/IERC20.sol';
+import {IERC4626} from 'openzeppelin-contracts/contracts/interfaces/IERC4626.sol';
 import {SafeERC20} from 'openzeppelin-contracts/contracts/token/ERC20/utils/SafeERC20.sol';
 import {Ownable} from 'openzeppelin-contracts/contracts/access/Ownable.sol';
 import {Pausable} from 'openzeppelin-contracts/contracts/utils/Pausable.sol';
@@ -13,6 +14,8 @@ import {MiscEthereum} from 'aave-address-book/MiscEthereum.sol';
 import {ProtocolV3TestBase} from 'aave-helpers/src/ProtocolV3TestBase.sol';
 
 import {IGhoRouter} from '../interfaces/IGhoRouter.sol';
+import {IGsm} from '../interfaces/IGsm.sol';
+import {IGsmFeeStrategy} from '../interfaces/IGsmFeeStrategy.sol';
 import {AaveV3Ethereum_GhoRouterLaunch_20261130} from './AaveV3Ethereum_GhoRouterLaunch_20261130.sol';
 
 /**
@@ -26,6 +29,8 @@ contract AaveV3Ethereum_GhoRouterLaunch_20261130_Test is ProtocolV3TestBase {
   IGhoRouter internal router;
 
   uint256 internal constant USD_AMOUNT = 100_000e6;
+  /// @dev allowance on top of GSM fees for stata and sGHO conversion rounding (1 bp)
+  uint256 internal constant ROUNDING_TOLERANCE = 0.0001e18;
   address internal immutable USER = makeAddr('external-user');
 
   function setUp() public {
@@ -108,8 +113,6 @@ contract AaveV3Ethereum_GhoRouterLaunch_20261130_Test is ProtocolV3TestBase {
   }
 
   function test_guardianCanPauseOnlyOwnerUnpauses() public {
-    executePayload(vm, address(proposal));
-
     vm.prank(MiscEthereum.PROTOCOL_GUARDIAN);
     router.pause();
     assertTrue(Pausable(address(router)).paused());
@@ -146,6 +149,10 @@ contract AaveV3Ethereum_GhoRouterLaunch_20261130_Test is ProtocolV3TestBase {
   function _roundTrip(address token, address stata, address gsm) internal {
     deal(token, USER, USD_AMOUNT);
 
+    // unused GSM input is refunded to the caller as stata
+    uint256 stataIn = IERC4626(stata).previewDeposit(USD_AMOUNT);
+    (uint256 stataSold, , , ) = IGsm(gsm).getGhoAmountForSellAsset(stataIn);
+
     vm.startPrank(USER);
     IERC20(token).forceApprove(address(router), USD_AMOUNT);
     uint256 expectedShares = router.previewSwap(token, GhoEthereum.SGHO, gsm, USD_AMOUNT);
@@ -161,6 +168,11 @@ contract AaveV3Ethereum_GhoRouterLaunch_20261130_Test is ProtocolV3TestBase {
     assertEq(shares, expectedShares);
     assertEq(IERC20(GhoEthereum.SGHO).balanceOf(USER), shares);
     assertEq(IERC20(token).balanceOf(USER), 0);
+    assertEq(IERC20(stata).balanceOf(USER), stataIn - stataSold);
+
+    // unused GHO from the sGHO redemption is refunded to the caller
+    uint256 ghoRedeemed = IERC4626(GhoEthereum.SGHO).previewRedeem(shares);
+    (, uint256 ghoUsed, , ) = IGsm(gsm).getAssetAmountForBuyAsset(ghoRedeemed);
 
     IERC20(GhoEthereum.SGHO).forceApprove(address(router), shares);
     uint256 expectedOut = router.previewSwap(GhoEthereum.SGHO, token, gsm, shares);
@@ -177,8 +189,16 @@ contract AaveV3Ethereum_GhoRouterLaunch_20261130_Test is ProtocolV3TestBase {
 
     assertEq(out, expectedOut);
     assertEq(IERC20(token).balanceOf(USER), out);
-    // round trip only loses GSM fees and rounding
-    assertApproxEqRel(out, USD_AMOUNT, 0.01e18);
+    assertEq(IERC20(GhoEthereum.SGHO).balanceOf(USER), 0);
+    assertEq(IERC20(GhoEthereum.GHO_TOKEN).balanceOf(USER), ghoRedeemed - ghoUsed);
+
+    // round trip only loses GSM sell and buy fees plus rounding
+    IGsmFeeStrategy feeStrategy = IGsmFeeStrategy(IGsm(gsm).getFeeStrategy());
+    uint256 maxLoss = feeStrategy.getSellFee(1e18) +
+      feeStrategy.getBuyFee(1e18) +
+      ROUNDING_TOLERANCE;
+    assertLe(out, USD_AMOUNT);
+    assertApproxEqRel(out, USD_AMOUNT, maxLoss);
 
     address r = address(router);
     assertEq(IERC20(token).balanceOf(r), 0);

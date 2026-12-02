@@ -19,10 +19,10 @@ This removes conversion friction for new depositors and gives centralised exchan
 
 The GhoRouter has been deployed at [`TODO`](https://etherscan.io/address/TODO) with the following two addresses and permissions:
 
-| Role     | Holder                                                              | Permissions                                                                                          |
-| -------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Owner    | Governance Level 1 Executor                                         | Allow and revoke GSMs, manage the underlying to static aToken mapping, pause, unpause, rescue tokens |
-| Guardian | Aave Protocol Guardian `0x2CFe3ec4d5a6811f4B8067F0DE7e47DfA938Aa30` | Pause only                                                                                           |
+| Role     | Holder                                                              | Permissions                                                                                                               |
+| -------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Owner    | Governance Level 1 Executor                                         | Allow and revoke GSMs, manage the underlying to static aToken mapping, pause, unpause, rescue tokens, update the guardian |
+| Guardian | Aave Protocol Guardian `0x2CFe3ec4d5a6811f4B8067F0DE7e47DfA938Aa30` | Pause, update the guardian                                                                                                |
 
 Governance owns the router, and the guardian matches the sGHO `PAUSE_GUARDIAN_ROLE` holder set in the sGHO Launch AIP.
 
@@ -46,17 +46,18 @@ The functions needed for this set up are listed below:
 | `setTokenToStata` | [USDC](https://etherscan.io/address/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48) → [waEthUSDC](https://etherscan.io/address/0xD4fa2D31b7968E448877f69A96DE69f5de8cD23E) |
 | `setTokenToStata` | [USDT](https://etherscan.io/address/0xdAC17F958D2ee523a2206206994597C13D831ec7) → [waEthUSDT](https://etherscan.io/address/0x7Bc3485026Ac48b6cf9BaF0A377477Fff5703Af8) |
 
-Every swap enforces a minimum output and a deadline. The router holds no funds between transactions. Any input the GSM does not use is returned to the caller.
-
 ### Security
 
-The GhoRouter was reviewed by ChainSecurity at commit `0082416`. The audit can be found in the `gho-origin` repository.
+Every swap enforces a minimum output and a deadline. The router never holds funds between transactions: any input the GSM does not use is returned to the caller.
+
+The GhoRouter was reviewed by ChainSecurity at commit `0082416`. The report is linked in the references below.
 
 ## References
 
 - Implementation: [AaveV3Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261130_AaveV3Ethereum_GhoRouterLaunch/AaveV3Ethereum_GhoRouterLaunch_20261130.sol)
 - Tests: [AaveV3Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261130_AaveV3Ethereum_GhoRouterLaunch/AaveV3Ethereum_GhoRouterLaunch_20261130.t.sol)
-- GhoRouter: [aave-dao/gho-origin#50](https://github.com/aave-dao/gho-origin/pull/50)
+- GhoRouter: [aave-dao/gho-origin#50](https://github.com/aave-dao/gho-origin/pull/50) (supersedes #34, which the ARFC links)
+- Audit: [ChainSecurity](https://github.com/aave-dao/gho-origin/blob/main/audits/2026-11-27_GhoRouter_ChainSecurity.pdf)
 - [Snapshot](https://snapshot.box/#/s:aavedao.eth/proposal/0xb9e9b01efcf6151bade78546d0f51f11d7961939b649fb7717e82ea3d43d4f47)
 - [Discussion](https://governance.aave.com/t/arfc-sgho-launch-configuration/24346)
 
