@@ -28,7 +28,7 @@ FOUNDRY_PROFILE=test make test-contract filter=ProposalName
 FOUNDRY_PROFILE=test forge test
 ```
 
-Use the `test` profile, as CI does. The `default` profile compiles for an older EVM version. For zkSync, use the command that the generator writes in the test file.
+CI runs the tests with the `test` profile, so use it locally too. The `default` profile targets the Shanghai EVM and `test` targets Prague. For zkSync, run the command the generator writes in the test file.
 
 See [Foundry Book](https://book.getfoundry.sh/) for detailed forge commands.
 
