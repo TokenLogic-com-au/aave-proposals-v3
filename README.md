@@ -72,10 +72,7 @@ pnpm i
 ### Test
 
 ```sh
-# You can use vanilla forge to customize your test
-# https://book.getfoundry.sh/reference/forge/forge-test
-forge test
-make test-contract filter=ProposalName
+FOUNDRY_PROFILE=test make test-contract filter=ProposalName
 ```
 
 See [Testing Guide](./docs/TESTING_GUIDE.md) for more detailed information.
@@ -88,7 +85,7 @@ Generate required files:
 pnpm generate
 ```
 
-See [Generator Guide](./generator/README.md) for detailed usage.
+See [Generator Guide](./generator/README.md) for detailed usage. Before you open a PR, read the [Contributing Guide](./CONTRIBUTING.md).
 
 To create a proposal you have to do three things:
 
@@ -147,6 +144,7 @@ If Etherscan verification fails:
 
 ## Related Documentation
 
+- [Contributing Guide](./CONTRIBUTING.md) - What a proposal PR must contain before review
 - [Generator Guide](./generator/README.md) - Creating proposals step-by-step
 - [Testing Guide](./docs/TESTING_GUIDE.md) - Testing proposals
 - [Glossary](./docs/GLOSSARY.md) - Repository-specific terminology
