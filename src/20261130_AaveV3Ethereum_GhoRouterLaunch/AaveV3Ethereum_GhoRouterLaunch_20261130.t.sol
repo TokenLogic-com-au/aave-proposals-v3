@@ -94,6 +94,7 @@ contract AaveV3Ethereum_GhoRouterLaunch_20261130_Test is ProtocolV3TestBase {
     vm.stopPrank();
   }
 
+  // Just sanity check tests, all tests live in gho-origin repo
   function test_usdcToSGhoAndBack() public {
     executePayload(vm, address(proposal));
     _roundTrip(
@@ -103,6 +104,7 @@ contract AaveV3Ethereum_GhoRouterLaunch_20261130_Test is ProtocolV3TestBase {
     );
   }
 
+  // Just sanity check tests, all tests live in gho-origin repo
   function test_usdtToSGhoAndBack() public {
     executePayload(vm, address(proposal));
     _roundTrip(
