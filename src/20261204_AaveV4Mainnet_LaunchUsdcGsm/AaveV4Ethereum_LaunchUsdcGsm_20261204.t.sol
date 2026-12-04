@@ -9,7 +9,8 @@ import {AaveV3Ethereum, AaveV3EthereumAssets} from 'aave-address-book/AaveV3Ethe
 import {AaveV4EthereumAssets, AaveV4EthereumHubs, AaveV4EthereumTokenizationSpokes} from 'aave-address-book/AaveV4Ethereum.sol';
 import {GovernanceV3Ethereum} from 'aave-address-book/GovernanceV3Ethereum.sol';
 import {GhoEthereum} from 'aave-address-book/GhoEthereum.sol';
-import {ProtocolV3TestBase} from 'aave-helpers/src/ProtocolV3TestBase.sol';
+import {ProtocolV4TestBaseEthereum} from 'aave-helpers/src/v4-protocol-test/ProtocolV4TestBaseEthereum.sol';
+import {IHub} from 'aave-v4/hub/interfaces/IHub.sol';
 import {IFixedPriceStrategy4626} from 'src/interfaces/IFixedPriceStrategy4626.sol';
 import {IGhoReserve} from 'src/interfaces/IGhoReserve.sol';
 import {IGhoToken} from 'src/interfaces/IGhoToken.sol';
@@ -19,14 +20,13 @@ import {IGsmRegistry} from 'src/interfaces/IGsmRegistry.sol';
 import {IGsmSteward} from 'src/interfaces/IGsmSteward.sol';
 import {IOracleSwapFreezer} from 'src/interfaces/IOracleSwapFreezer.sol';
 
-import {AaveV3Ethereum_MainnetGSMMigration_20261022} from './AaveV3Ethereum_MainnetGSMMigration_20261022.sol';
-import {AaveV4Ethereum_MainnetGSMMigration_20261022} from './AaveV4Ethereum_MainnetGSMMigration_20261022.sol';
+import {AaveV4Ethereum_LaunchUsdcGsm_20261204} from './AaveV4Ethereum_LaunchUsdcGsm_20261204.sol';
 
 /**
- * @dev Test for AaveV3Ethereum_MainnetGSMMigration_20261022
- * command: FOUNDRY_PROFILE=test forge test --match-path=src/20261022_Multi_MainnetGSMMigration/AaveV3Ethereum_MainnetGSMMigration_20261022.t.sol -vv
+ * @dev Test for AaveV4Ethereum_LaunchUsdcGsm_20261204
+ * command: FOUNDRY_PROFILE=test forge test --match-path=src/20261204_AaveV4Mainnet_LaunchUsdcGsm/AaveV4Ethereum_LaunchUsdcGsm_20261204.t.sol -vv
  */
-contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase {
+contract AaveV4Ethereum_LaunchUsdcGsm_20261204_Test is ProtocolV4TestBaseEthereum {
   using SafeERC20 for IERC20;
 
   struct GsmConfig {
@@ -41,8 +41,7 @@ contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase 
     uint256 unfreezeUpperBound;
   }
 
-  AaveV4Ethereum_MainnetGSMMigration_20261022 internal v4Proposal;
-  AaveV3Ethereum_MainnetGSMMigration_20261022 internal proposal;
+  AaveV4Ethereum_LaunchUsdcGsm_20261204 internal proposal;
 
   IGhoReserve internal constant GHO_RESERVE = IGhoReserve(GhoEthereum.GHO_RESERVE);
   IERC20 internal constant GHO = IERC20(GhoEthereum.GHO_TOKEN);
@@ -50,13 +49,11 @@ contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase 
   address internal constant EXECUTOR = GovernanceV3Ethereum.EXECUTOR_LVL_1;
   address internal constant WA_CORE_USDC =
     address(AaveV4EthereumTokenizationSpokes.CORE_USDC_TOKENIZATION_SPOKE);
+  IHub internal constant CORE_HUB = IHub(address(AaveV4EthereumHubs.CORE_HUB));
 
   function setUp() public {
     vm.createSelectFork(vm.rpcUrl('mainnet'), 26494707);
-    v4Proposal = new AaveV4Ethereum_MainnetGSMMigration_20261022();
-    proposal = new AaveV3Ethereum_MainnetGSMMigration_20261022();
-
-    executePayload(vm, address(v4Proposal));
+    proposal = new AaveV4Ethereum_LaunchUsdcGsm_20261204();
   }
 
   /**
@@ -64,20 +61,52 @@ contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase 
    * forge-config: default.isolate = true
    */
   function test_defaultProposalExecution() public {
-    defaultTest(
-      'AaveV3Ethereum_MainnetGSMMigration_20261022',
-      AaveV3Ethereum.POOL,
-      address(proposal)
-    );
+    defaultTest('AaveV4Ethereum_LaunchUsdcGsm_20261204', address(proposal));
   }
 
-  /**
-   * @dev checks whether reserve configurations changed or stayed unchanged as expected
-   */
-  function test_reserveConfigChanges() public {
-    address[] memory updatedAssets = new address[](0);
+  /// --- Hub spoke config update ---
 
-    reserveConfigChangesTest(AaveV3Ethereum.POOL, address(proposal), updatedAssets);
+  function test_coreUsdcTokenizationSpokeAddCap() public {
+    uint256 assetId = CORE_HUB.getAssetId(AaveV4EthereumAssets.USDC_UNDERLYING);
+    IHub.SpokeConfig memory configBefore = CORE_HUB.getSpokeConfig(assetId, WA_CORE_USDC);
+    uint256 newAddCap = proposal.CORE_USDC_TOKENIZATION_SPOKE_ADD_CAP();
+    assertLt(uint256(configBefore.addCap), newAddCap, 'add cap not lower before');
+
+    executePayload(vm, address(proposal));
+
+    IHub.SpokeConfig memory configAfter = CORE_HUB.getSpokeConfig(assetId, WA_CORE_USDC);
+    assertEq(uint256(configAfter.addCap), newAddCap, 'wrong add cap');
+    assertEq(configAfter.drawCap, configBefore.drawCap, 'draw cap changed');
+    assertEq(
+      configAfter.riskPremiumThreshold,
+      configBefore.riskPremiumThreshold,
+      'risk premium threshold changed'
+    );
+    assertEq(configAfter.active, configBefore.active, 'active flag changed');
+    assertEq(configAfter.halted, configBefore.halted, 'halted flag changed');
+  }
+
+  function test_depositAboveOldAddCap_USDC() public {
+    uint256 assetId = CORE_HUB.getAssetId(AaveV4EthereumAssets.USDC_UNDERLYING);
+    uint256 oldAddCapAmount = uint256(CORE_HUB.getSpokeConfig(assetId, WA_CORE_USDC).addCap) *
+      10 ** IERC4626(WA_CORE_USDC).decimals();
+    // Deposit above the old add cap, regardless of what the spoke already holds
+    uint256 amount = oldAddCapAmount + IERC4626(WA_CORE_USDC).totalAssets();
+    assertLt(IERC4626(WA_CORE_USDC).maxDeposit(address(this)), amount, 'deposit fits before');
+
+    executePayload(vm, address(proposal));
+
+    assertGe(
+      IERC4626(WA_CORE_USDC).maxDeposit(address(this)),
+      amount,
+      'deposit does not fit after'
+    );
+    deal(AaveV4EthereumAssets.USDC_UNDERLYING, address(this), amount);
+    IERC20(AaveV4EthereumAssets.USDC_UNDERLYING).forceApprove(WA_CORE_USDC, amount);
+    uint256 expectedShares = IERC4626(WA_CORE_USDC).previewDeposit(amount);
+    uint256 shares = IERC4626(WA_CORE_USDC).deposit(amount, address(this));
+    assertEq(shares, expectedShares, 'wrong shares minted');
+    assertEq(IERC20(WA_CORE_USDC).balanceOf(address(this)), shares, 'shares not received');
   }
 
   /// --- Grant access to new GSM ---
@@ -230,7 +259,7 @@ contract AaveV3Ethereum_MainnetGSMMigration_20261022_Test is ProtocolV3TestBase 
   function test_newGsmOperational_USDC() public {
     _assertGsmOperational(
       IGsm(proposal.NEW_GSM_USDC()),
-      AaveV3EthereumAssets.USDC_UNDERLYING,
+      AaveV4EthereumAssets.USDC_UNDERLYING,
       100_000e6
     );
   }

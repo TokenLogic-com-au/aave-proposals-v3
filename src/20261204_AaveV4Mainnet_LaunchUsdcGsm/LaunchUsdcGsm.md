@@ -1,5 +1,5 @@
 ---
-title: "Mainnet GSM migration"
+title: "Launch USDC GSM on Aave V4"
 author: "TokenLogic"
 discussions: "TODO"
 snapshot: "TODO"
@@ -17,9 +17,9 @@ A TokenizationSpoke is an ERC-4626 vault over one asset of an Aave V4 Hub. The G
 
 ## Specification
 
-The proposal executes two independent payloads on Ethereum. Their order does not matter.
+The proposal executes one payload on Ethereum. It first runs the Aave V4 config engine update, then wires the new GSM.
 
-### 1. Aave V4 payload
+### 1. Aave V4 Core Hub
 
 Raise the add cap of the Core Hub USDC TokenizationSpoke so that the new GSM has room for its shares:
 
@@ -29,7 +29,7 @@ Raise the add cap of the Core Hub USDC TokenizationSpoke so that the new GSM has
 
 TODO: re-check the add cap with the risk providers before going live.
 
-### 2. Aave V3 payload
+### 2. GHO and the new GSM
 
 - On the GhoReserve, add the new GSM as an entity and set its limit.
 - On the new GSM:
@@ -73,8 +73,8 @@ TODO: re-check the exposure cap and draw limit with the risk providers before go
 
 ## References
 
-- Implementation: [AaveV3Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261022_Multi_MainnetGSMMigration/AaveV3Ethereum_MainnetGSMMigration_20261022.sol), [AaveV4Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261022_Multi_MainnetGSMMigration/AaveV4Ethereum_MainnetGSMMigration_20261022.sol)
-- Tests: [AaveV3Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261022_Multi_MainnetGSMMigration/AaveV3Ethereum_MainnetGSMMigration_20261022.t.sol), [AaveV4Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261022_Multi_MainnetGSMMigration/AaveV4Ethereum_MainnetGSMMigration_20261022.t.sol)
+- Implementation: [AaveV4Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261204_AaveV4Mainnet_LaunchUsdcGsm/AaveV4Ethereum_LaunchUsdcGsm_20261204.sol)
+- Tests: [AaveV4Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261204_AaveV4Mainnet_LaunchUsdcGsm/AaveV4Ethereum_LaunchUsdcGsm_20261204.t.sol)
 - [Snapshot](TODO)
 - [Discussion](TODO)
 

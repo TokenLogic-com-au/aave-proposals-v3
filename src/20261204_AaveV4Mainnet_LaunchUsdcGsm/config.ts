@@ -1,17 +1,16 @@
 import {ConfigFile} from '../../generator/types';
 export const config: ConfigFile = {
   rootOptions: {
-    markets: ['AaveV3Ethereum', 'AaveV4Ethereum'],
-    title: 'Mainnet GSM migration',
-    shortName: 'MainnetGSMMigration',
-    date: '20261022',
+    markets: ['AaveV4Ethereum'],
+    title: 'Launch USDC GSM on Aave V4',
+    shortName: 'LaunchUsdcGsm',
+    date: '20261204',
     author: 'TokenLogic',
     discussion: 'TODO',
     snapshot: 'TODO',
     votingNetwork: 'AVALANCHE',
   },
   marketOptions: {
-    AaveV3Ethereum: {configs: {OTHERS: {}}, cache: {blockNumber: 26494707}},
     AaveV4Ethereum: {configs: {OTHERS: {}}, cache: {blockNumber: 26494707}},
   },
 };

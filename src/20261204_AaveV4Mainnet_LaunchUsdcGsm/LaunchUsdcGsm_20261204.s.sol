@@ -5,29 +5,24 @@ import {GovV3Helpers, IPayloadsControllerCore, PayloadsControllerUtils} from 'aa
 import {GovernanceV3Ethereum} from 'aave-address-book/GovernanceV3Ethereum.sol';
 
 import {EthereumScript} from 'solidity-utils/contracts/utils/ScriptUtils.sol';
-import {AaveV3Ethereum_MainnetGSMMigration_20261022} from './AaveV3Ethereum_MainnetGSMMigration_20261022.sol';
-import {AaveV4Ethereum_MainnetGSMMigration_20261022} from './AaveV4Ethereum_MainnetGSMMigration_20261022.sol';
+import {AaveV4Ethereum_LaunchUsdcGsm_20261204} from './AaveV4Ethereum_LaunchUsdcGsm_20261204.sol';
 
 /**
  * @dev Deploy Ethereum
- * deploy-command: make deploy-ledger contract=src/20261022_Multi_MainnetGSMMigration/MainnetGSMMigration_20261022.s.sol:DeployEthereum chain=mainnet
- * verify-command: FOUNDRY_PROFILE=deploy npx catapulta-verify -b broadcast/MainnetGSMMigration_20261022.s.sol/1/run-latest.json
+ * deploy-command: make deploy-ledger contract=src/20261204_AaveV4Mainnet_LaunchUsdcGsm/LaunchUsdcGsm_20261204.s.sol:DeployEthereum chain=mainnet
+ * verify-command: FOUNDRY_PROFILE=deploy npx catapulta-verify -b broadcast/LaunchUsdcGsm_20261204.s.sol/1/run-latest.json
  */
 contract DeployEthereum is EthereumScript {
   function run() external broadcast {
     // deploy payloads
     address payload0 = GovV3Helpers.deployDeterministic(
-      type(AaveV4Ethereum_MainnetGSMMigration_20261022).creationCode
-    );
-    address payload1 = GovV3Helpers.deployDeterministic(
-      type(AaveV3Ethereum_MainnetGSMMigration_20261022).creationCode
+      type(AaveV4Ethereum_LaunchUsdcGsm_20261204).creationCode
     );
 
     // compose action
     IPayloadsControllerCore.ExecutionAction[]
-      memory actions = new IPayloadsControllerCore.ExecutionAction[](2);
+      memory actions = new IPayloadsControllerCore.ExecutionAction[](1);
     actions[0] = GovV3Helpers.buildAction(payload0);
-    actions[1] = GovV3Helpers.buildAction(payload1);
 
     // register action at payloadsController
     GovV3Helpers.createPayload(actions);
@@ -36,7 +31,7 @@ contract DeployEthereum is EthereumScript {
 
 /**
  * @dev Create Proposal
- * command: make deploy-ledger contract=src/20261022_Multi_MainnetGSMMigration/MainnetGSMMigration_20261022.s.sol:CreateProposal chain=mainnet
+ * command: make deploy-ledger contract=src/20261204_AaveV4Mainnet_LaunchUsdcGsm/LaunchUsdcGsm_20261204.s.sol:CreateProposal chain=mainnet
  */
 contract CreateProposal is EthereumScript {
   function run() external {
@@ -46,12 +41,9 @@ contract CreateProposal is EthereumScript {
     // compose actions for validation
     {
       IPayloadsControllerCore.ExecutionAction[]
-        memory actionsEthereum = new IPayloadsControllerCore.ExecutionAction[](2);
+        memory actionsEthereum = new IPayloadsControllerCore.ExecutionAction[](1);
       actionsEthereum[0] = GovV3Helpers.buildAction(
-        type(AaveV4Ethereum_MainnetGSMMigration_20261022).creationCode
-      );
-      actionsEthereum[1] = GovV3Helpers.buildAction(
-        type(AaveV3Ethereum_MainnetGSMMigration_20261022).creationCode
+        type(AaveV4Ethereum_LaunchUsdcGsm_20261204).creationCode
       );
       payloads[0] = GovV3Helpers.buildMainnetPayload(vm, actionsEthereum);
     }
@@ -62,7 +54,7 @@ contract CreateProposal is EthereumScript {
       vm,
       payloads,
       GovernanceV3Ethereum.VOTING_PORTAL_ETH_AVAX,
-      GovV3Helpers.ipfsHashFile(vm, 'src/20261022_Multi_MainnetGSMMigration/MainnetGSMMigration.md')
+      GovV3Helpers.ipfsHashFile(vm, 'src/20261204_AaveV4Mainnet_LaunchUsdcGsm/LaunchUsdcGsm.md')
     );
   }
 }
