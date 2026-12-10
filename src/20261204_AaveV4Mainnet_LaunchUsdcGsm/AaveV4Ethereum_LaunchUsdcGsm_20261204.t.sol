@@ -13,7 +13,6 @@ import {ProtocolV4TestBaseEthereum} from 'aave-helpers/src/v4-protocol-test/Prot
 import {IHub} from 'aave-v4/hub/interfaces/IHub.sol';
 import {IFixedPriceStrategy4626} from 'src/interfaces/IFixedPriceStrategy4626.sol';
 import {IGhoReserve} from 'src/interfaces/IGhoReserve.sol';
-import {IGhoToken} from 'src/interfaces/IGhoToken.sol';
 import {IGsm} from 'src/interfaces/IGsm.sol';
 import {IGsmFeeStrategy} from 'src/interfaces/IGsmFeeStrategy.sol';
 import {IGsmRegistry} from 'src/interfaces/IGsmRegistry.sol';

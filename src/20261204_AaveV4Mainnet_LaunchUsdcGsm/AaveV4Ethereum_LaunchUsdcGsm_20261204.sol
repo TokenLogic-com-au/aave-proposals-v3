@@ -22,11 +22,11 @@ contract AaveV4Ethereum_LaunchUsdcGsm_20261204 is AaveV4PayloadEthereum {
   uint256 public constant CORE_USDC_TOKENIZATION_SPOKE_ADD_CAP = 13_000_000; // 13M USDC (whole tokens; not in wei)
 
   // Gsm4626 over AaveV4EthereumTokenizationSpokes.CORE_USDC_TOKENIZATION_SPOKE
-  // htttps://etherscan.io/address/0x382b8431B4b141A7420F0E01229B005309246fEe
+  // https://etherscan.io/address/0x382b8431B4b141A7420F0E01229B005309246fEe
   address public constant NEW_GSM_USDC = 0x382b8431B4b141A7420F0E01229B005309246fEe;
 
   // ChainlinkOracleSwapFreezer of NEW_GSM_USDC
-  // htttps://etherscan.io/address/0x20621b503918Fc293ddaeb1A7CcDB93881939289
+  // https://etherscan.io/address/0x20621b503918Fc293ddaeb1A7CcDB93881939289
   address public constant NEW_USDC_ORACLE_SWAP_FREEZER = 0x20621b503918Fc293ddaeb1A7CcDB93881939289;
 
   uint128 public constant EXPOSURE_CAP_GSM_USDC = 10_000_000e6; // 10M waCoreUSDC, 6 decimals
