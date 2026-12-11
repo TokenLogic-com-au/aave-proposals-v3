@@ -16,7 +16,7 @@ import {IGhoReserve} from 'src/interfaces/IGhoReserve.sol';
  * @title Launch USDC GSM on Aave V4
  * @author TokenLogic
  * - Snapshot: TODO
- * - Discussion: TODO
+ * - Discussion: https://governance.aave.com/t/arfc-launch-usdc-gsm-on-aave-v4-ethereum-core-hub/26735
  */
 contract AaveV4Ethereum_LaunchUsdcGsm_20261204 is AaveV4PayloadEthereum {
   uint256 public constant CORE_USDC_TOKENIZATION_SPOKE_ADD_CAP = 13_000_000; // 13M USDC (whole tokens; not in wei)
