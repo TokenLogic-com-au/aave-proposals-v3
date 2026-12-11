@@ -6,7 +6,8 @@ export const config: ConfigFile = {
     shortName: 'LaunchUsdcGsm',
     date: '20261204',
     author: 'TokenLogic',
-    discussion: 'TODO',
+    discussion:
+      'https://governance.aave.com/t/arfc-launch-usdc-gsm-on-aave-v4-ethereum-core-hub/26735',
     snapshot: 'TODO',
     votingNetwork: 'AVALANCHE',
   },
