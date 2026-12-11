@@ -32,6 +32,10 @@ contract AaveV4Ethereum_LaunchUsdcGsm_20261204 is AaveV4PayloadEthereum {
   uint128 public constant EXPOSURE_CAP_GSM_USDC = 10_000_000e6; // 10M waCoreUSDC, 6 decimals
   uint128 public constant RESERVE_LIMIT_GSM_USDC = 12_000_000e18; // 12M GHO, 18 decimals
 
+  // FixedFeeStrategy of GhoEthereum.GSM_USDC at proposal creation: 0% mint fee, 0.15% redemption fee
+  // https://etherscan.io/address/0xfDB0090A92d20EE39d82ac680477b1F58f0A23dE
+  address public constant FEE_STRATEGY_GSM_USDC = 0xfDB0090A92d20EE39d82ac680477b1F58f0A23dE;
+
   bytes32 public immutable SWAP_FREEZER_ROLE = IGsm(GhoEthereum.GSM_USDC).SWAP_FREEZER_ROLE();
   bytes32 public immutable CONFIGURATOR_ROLE = IGsm(GhoEthereum.GSM_USDC).CONFIGURATOR_ROLE();
 
@@ -79,7 +83,7 @@ contract AaveV4Ethereum_LaunchUsdcGsm_20261204 is AaveV4PayloadEthereum {
   function _updateFeeStrategy() internal {
     // V4 fee strategy uses the same parameters as the current v3 strategy: 0% mint fee, 0.15% redemption fee.
     // The existing GSM's fee strategy shall be updated using the GSM steward after the proposal is executed.
-    // This will not affect the fee strategy of the new GSM, given than the parameters are immutable.
-    IGsm(NEW_GSM_USDC).updateFeeStrategy(IGsm(GhoEthereum.GSM_USDC).getFeeStrategy());
+    // This will not affect the fee strategy of the new GSM, given that the parameters are immutable.
+    IGsm(NEW_GSM_USDC).updateFeeStrategy(FEE_STRATEGY_GSM_USDC);
   }
 }

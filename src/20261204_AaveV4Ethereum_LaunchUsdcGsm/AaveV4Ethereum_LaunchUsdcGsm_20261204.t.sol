@@ -23,7 +23,7 @@ import {AaveV4Ethereum_LaunchUsdcGsm_20261204} from './AaveV4Ethereum_LaunchUsdc
 
 /**
  * @dev Test for AaveV4Ethereum_LaunchUsdcGsm_20261204
- * command: FOUNDRY_PROFILE=test forge test --match-path=src/20261204_AaveV4Mainnet_LaunchUsdcGsm/AaveV4Ethereum_LaunchUsdcGsm_20261204.t.sol -vv
+ * command: FOUNDRY_PROFILE=test forge test --match-path=src/20261204_AaveV4Ethereum_LaunchUsdcGsm/AaveV4Ethereum_LaunchUsdcGsm_20261204.t.sol -vv
  */
 contract AaveV4Ethereum_LaunchUsdcGsm_20261204_Test is ProtocolV4TestBaseEthereum {
   using SafeERC20 for IERC20;
@@ -271,6 +271,19 @@ contract AaveV4Ethereum_LaunchUsdcGsm_20261204_Test is ProtocolV4TestBaseEthereu
   }
 
   /// --- Update fee strategies ---
+
+  function test_feeStrategyConstantIsCurrentUsdcGsmStrategy() public view {
+    assertEq(
+      proposal.FEE_STRATEGY_GSM_USDC(),
+      IGsm(GhoEthereum.GSM_USDC).getFeeStrategy(),
+      'fee strategy constant differs from current USDC GSM strategy'
+    );
+    assertEq(
+      proposal.FEE_STRATEGY_GSM_USDC(),
+      USDC_FEE_STRATEGY,
+      'unexpected fee strategy constant'
+    );
+  }
 
   function test_newGsmReusesOldFeeStrategy() public {
     address usdcFeeStrategy = IGsm(GhoEthereum.GSM_USDC).getFeeStrategy();

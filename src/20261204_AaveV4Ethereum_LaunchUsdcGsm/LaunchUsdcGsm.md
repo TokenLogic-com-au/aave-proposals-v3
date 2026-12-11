@@ -56,8 +56,8 @@ USDC held by the Aave V4 USDC GSM becomes supply on the Core Hub. It deepens the
 
 ## References
 
-- Implementation: [AaveV4Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261204_AaveV4Mainnet_LaunchUsdcGsm/AaveV4Ethereum_LaunchUsdcGsm_20261204.sol)
-- Tests: [AaveV4Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261204_AaveV4Mainnet_LaunchUsdcGsm/AaveV4Ethereum_LaunchUsdcGsm_20261204.t.sol)
+- Implementation: [AaveV4Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261204_AaveV4Ethereum_LaunchUsdcGsm/AaveV4Ethereum_LaunchUsdcGsm_20261204.sol)
+- Tests: [AaveV4Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261204_AaveV4Ethereum_LaunchUsdcGsm/AaveV4Ethereum_LaunchUsdcGsm_20261204.t.sol)
 - [Snapshot](TODO)
 - [Discussion](https://governance.aave.com/t/arfc-launch-usdc-gsm-on-aave-v4-ethereum-core-hub/26735)
 

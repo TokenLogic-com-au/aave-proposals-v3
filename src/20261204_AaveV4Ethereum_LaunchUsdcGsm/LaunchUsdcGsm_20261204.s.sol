@@ -9,7 +9,7 @@ import {AaveV4Ethereum_LaunchUsdcGsm_20261204} from './AaveV4Ethereum_LaunchUsdc
 
 /**
  * @dev Deploy Ethereum
- * deploy-command: make deploy-ledger contract=src/20261204_AaveV4Mainnet_LaunchUsdcGsm/LaunchUsdcGsm_20261204.s.sol:DeployEthereum chain=mainnet
+ * deploy-command: make deploy-ledger contract=src/20261204_AaveV4Ethereum_LaunchUsdcGsm/LaunchUsdcGsm_20261204.s.sol:DeployEthereum chain=mainnet
  * verify-command: FOUNDRY_PROFILE=deploy npx catapulta-verify -b broadcast/LaunchUsdcGsm_20261204.s.sol/1/run-latest.json
  */
 contract DeployEthereum is EthereumScript {
@@ -31,7 +31,7 @@ contract DeployEthereum is EthereumScript {
 
 /**
  * @dev Create Proposal
- * command: make deploy-ledger contract=src/20261204_AaveV4Mainnet_LaunchUsdcGsm/LaunchUsdcGsm_20261204.s.sol:CreateProposal chain=mainnet
+ * command: make deploy-ledger contract=src/20261204_AaveV4Ethereum_LaunchUsdcGsm/LaunchUsdcGsm_20261204.s.sol:CreateProposal chain=mainnet
  */
 contract CreateProposal is EthereumScript {
   function run() external {
@@ -54,7 +54,7 @@ contract CreateProposal is EthereumScript {
       vm,
       payloads,
       GovernanceV3Ethereum.VOTING_PORTAL_ETH_AVAX,
-      GovV3Helpers.ipfsHashFile(vm, 'src/20261204_AaveV4Mainnet_LaunchUsdcGsm/LaunchUsdcGsm.md')
+      GovV3Helpers.ipfsHashFile(vm, 'src/20261204_AaveV4Ethereum_LaunchUsdcGsm/LaunchUsdcGsm.md')
     );
   }
 }
