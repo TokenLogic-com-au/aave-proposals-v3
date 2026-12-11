@@ -108,5 +108,6 @@ pnpm generate -- -c src/YYYYMMDD_Chain_Title/config.ts --update
 ## Related Documentation
 
 - [README.md](../README.md) - Repository overview and architecture
+- [Contributing Guide](../CONTRIBUTING.md) - Naming and `config.ts` conventions for proposal PRs
 - [TESTING_GUIDE.md](../docs/TESTING_GUIDE.md) - Testing proposals
 - [GLOSSARY.md](../docs/GLOSSARY.md) - Repository terminology
