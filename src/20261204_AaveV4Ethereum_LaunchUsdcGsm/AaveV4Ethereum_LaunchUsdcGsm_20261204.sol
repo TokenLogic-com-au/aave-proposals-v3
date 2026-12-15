@@ -15,7 +15,7 @@ import {IGhoReserve} from 'src/interfaces/IGhoReserve.sol';
 /**
  * @title Launch USDC GSM on Aave V4
  * @author TokenLogic
- * - Snapshot: TODO
+ * - Snapshot: https://snapshot.org/#/s:aavedao.eth/proposal/0xe928120e03d540efa13cad5a04a0c0f70bc7b89f35238d3af3260c382ff7235e
  * - Discussion: https://governance.aave.com/t/arfc-launch-usdc-gsm-on-aave-v4-ethereum-core-hub/26735
  */
 contract AaveV4Ethereum_LaunchUsdcGsm_20261204 is AaveV4PayloadEthereum {

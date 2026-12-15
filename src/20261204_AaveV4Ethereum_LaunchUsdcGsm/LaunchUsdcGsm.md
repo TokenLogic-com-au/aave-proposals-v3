@@ -2,7 +2,7 @@
 title: "Launch USDC GSM on Aave V4"
 author: "TokenLogic"
 discussions: "https://governance.aave.com/t/arfc-launch-usdc-gsm-on-aave-v4-ethereum-core-hub/26735"
-snapshot: "TODO"
+snapshot: "https://snapshot.org/#/s:aavedao.eth/proposal/0xe928120e03d540efa13cad5a04a0c0f70bc7b89f35238d3af3260c382ff7235e"
 ---
 
 ## Simple Summary
@@ -58,7 +58,7 @@ USDC held by the Aave V4 USDC GSM becomes supply on the Core Hub. It deepens the
 
 - Implementation: [AaveV4Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261204_AaveV4Ethereum_LaunchUsdcGsm/AaveV4Ethereum_LaunchUsdcGsm_20261204.sol)
 - Tests: [AaveV4Ethereum](https://github.com/aave-dao/aave-proposals-v3/blob/main/src/20261204_AaveV4Ethereum_LaunchUsdcGsm/AaveV4Ethereum_LaunchUsdcGsm_20261204.t.sol)
-- [Snapshot](TODO)
+- [Snapshot](https://snapshot.org/#/s:aavedao.eth/proposal/0xe928120e03d540efa13cad5a04a0c0f70bc7b89f35238d3af3260c382ff7235e)
 - [Discussion](https://governance.aave.com/t/arfc-launch-usdc-gsm-on-aave-v4-ethereum-core-hub/26735)
 
 ## Copyright
