@@ -10,6 +10,8 @@ import {AaveV4EthereumAssets, AaveV4EthereumHubs, AaveV4EthereumTokenizationSpok
 import {GovernanceV3Ethereum} from 'aave-address-book/GovernanceV3Ethereum.sol';
 import {GhoEthereum} from 'aave-address-book/GhoEthereum.sol';
 import {ProtocolV4TestBaseEthereum} from 'aave-helpers/src/v4-protocol-test/ProtocolV4TestBaseEthereum.sol';
+import {Ownable} from 'openzeppelin-contracts/contracts/access/Ownable.sol';
+import {ProxyHelpers} from 'aave-v3-origin-tests/utils/ProxyHelpers.sol';
 import {IHub} from 'aave-v4/hub/interfaces/IHub.sol';
 import {IFixedPriceStrategy4626} from 'src/interfaces/IFixedPriceStrategy4626.sol';
 import {IGhoReserve} from 'src/interfaces/IGhoReserve.sol';
@@ -270,6 +272,14 @@ contract AaveV4Ethereum_LaunchUsdcGsm_20261204_Test is ProtocolV4TestBaseEthereu
     );
   }
 
+  function test_newGsmProxyAdminOwnedByExecutor() public view {
+    address proxyAdmin = ProxyHelpers.getInitializableAdminUpgradeabilityProxyAdmin(
+      vm,
+      proposal.NEW_GSM_USDC()
+    );
+    assertEq(Ownable(proxyAdmin).owner(), EXECUTOR, 'GSM ProxyAdmin not owned by Executor');
+  }
+
   /// --- Update fee strategies ---
 
   function test_feeStrategyConstantIsCurrentUsdcGsmStrategy() public view {
@@ -338,6 +348,28 @@ contract AaveV4Ethereum_LaunchUsdcGsm_20261204_Test is ProtocolV4TestBaseEthereu
     assertTrue(canPerformUpkeep, 'freezer cannot unfreeze on repeg');
     freezer.performUpkeep('');
     assertFalse(gsm.getIsFrozen(), 'GSM not unfrozen on repeg');
+  }
+
+  function test_oracleSwapFreezerUpperBound_USDC() public {
+    IGsm gsm = IGsm(proposal.NEW_GSM_USDC());
+    IOracleSwapFreezer freezer = IOracleSwapFreezer(proposal.NEW_USDC_ORACLE_SWAP_FREEZER());
+    (, uint128 freezeUpperBound) = freezer.getFreezeBound();
+    (, uint128 unfreezeUpperBound) = freezer.getUnfreezeBound();
+
+    executePayload(vm, address(proposal));
+    assertFalse(gsm.getIsFrozen(), 'GSM frozen before price move');
+
+    _mockAssetPrice(AaveV3EthereumAssets.USDC_UNDERLYING, freezeUpperBound + 1);
+    (bool canPerformUpkeep, ) = freezer.checkUpkeep('');
+    assertTrue(canPerformUpkeep, 'freezer cannot freeze above upper bound');
+    freezer.performUpkeep('');
+    assertTrue(gsm.getIsFrozen(), 'GSM not frozen above upper bound');
+
+    _mockAssetPrice(AaveV3EthereumAssets.USDC_UNDERLYING, unfreezeUpperBound - 1);
+    (canPerformUpkeep, ) = freezer.checkUpkeep('');
+    assertTrue(canPerformUpkeep, 'freezer cannot unfreeze inside unfreeze bounds');
+    freezer.performUpkeep('');
+    assertFalse(gsm.getIsFrozen(), 'GSM not unfrozen inside unfreeze bounds');
   }
 
   /// --- Existing USDC GSM untouched ---
@@ -435,6 +467,41 @@ contract AaveV4Ethereum_LaunchUsdcGsm_20261204_Test is ProtocolV4TestBaseEthereu
     assertLe(GHO_RESERVE.getUsed(address(gsm)), RESERVE_LIMIT_AFTER, 'GSM used above limit');
   }
 
+  function test_newGsmYieldToCollector_USDC() public {
+    IGsm gsm = IGsm(proposal.NEW_GSM_USDC());
+    executePayload(vm, address(proposal));
+
+    uint256 assets = 1_000_000e6;
+    deal(AaveV4EthereumAssets.USDC_UNDERLYING, address(this), assets);
+    IERC20(AaveV4EthereumAssets.USDC_UNDERLYING).forceApprove(WA_CORE_USDC, assets);
+    uint256 shares = IERC4626(WA_CORE_USDC).deposit(assets, address(this));
+    IERC20(WA_CORE_USDC).forceApprove(address(gsm), shares);
+    gsm.sellAsset(shares, address(this));
+
+    assertEq(gsm.getAccruedFees(), 0, 'fees accrued before warp');
+    uint256 sharePriceBefore = IERC4626(WA_CORE_USDC).convertToAssets(1e6);
+    uint256 usedBefore = GHO_RESERVE.getUsed(address(gsm));
+    uint256 collectorBalanceBefore = GHO.balanceOf(COLLECTOR);
+
+    vm.warp(block.timestamp + 30 days);
+    assertGt(
+      IERC4626(WA_CORE_USDC).convertToAssets(1e6),
+      sharePriceBefore,
+      'waCoreUSDC accrued no yield'
+    );
+    gsm.distributeFeesToTreasury();
+
+    uint256 yield = GHO.balanceOf(COLLECTOR) - collectorBalanceBefore;
+    assertGt(yield, 0, 'no yield sent to Collector');
+    assertEq(gsm.getAccruedFees(), 0, 'accrued fees not distributed');
+    assertEq(
+      GHO_RESERVE.getUsed(address(gsm)),
+      usedBefore + yield,
+      'yield not drawn from GhoReserve'
+    );
+    assertLe(GHO_RESERVE.getUsed(address(gsm)), RESERVE_LIMIT_AFTER, 'GSM used above limit');
+  }
+
   function test_ghoGsmStewardCanUpdateExposureCap_USDC() public {
     IGsm gsm = IGsm(proposal.NEW_GSM_USDC());
 
@@ -465,6 +532,38 @@ contract AaveV4Ethereum_LaunchUsdcGsm_20261204_Test is ProtocolV4TestBaseEthereu
       IGsmFeeStrategy(gsm.getFeeStrategy()).getBuyFee(1e4),
       buyFee + 1,
       'steward could not update fees'
+    );
+  }
+
+  function test_ghoGsmStewardCanUpdateOldGsmFees_USDC() public {
+    IGsm oldGsm = IGsm(GhoEthereum.GSM_USDC);
+    IGsm newGsm = IGsm(proposal.NEW_GSM_USDC());
+
+    executePayload(vm, address(proposal));
+
+    IGsmFeeStrategy oldFeeStrategy = IGsmFeeStrategy(oldGsm.getFeeStrategy());
+    assertEq(oldFeeStrategy.getBuyFee(1e4), 0.0015e4, 'unexpected V3 redemption fee before');
+    assertEq(oldFeeStrategy.getSellFee(1e4), 0, 'unexpected V3 mint fee before');
+
+    // buy fee = redemption (GHO -> USDC), sell fee = mint (USDC -> GHO)
+    vm.prank(GhoEthereum.RISK_COUNCIL);
+    IGsmSteward(GhoEthereum.GHO_GSM_STEWARD).updateGsmBuySellFees(address(oldGsm), 14, 1);
+
+    IGsmFeeStrategy newFeeStrategy = IGsmFeeStrategy(oldGsm.getFeeStrategy());
+    assertEq(newFeeStrategy.getBuyFee(1e4), 0.0014e4, 'V3 redemption fee not 0.14%');
+    assertEq(newFeeStrategy.getSellFee(1e4), 0.0001e4, 'V3 mint fee not 0.01%');
+
+    // The new GSM keeps 0% mint / 0.15% redemption
+    assertEq(newGsm.getFeeStrategy(), USDC_FEE_STRATEGY, 'new GSM fee strategy changed');
+    assertEq(
+      IGsmFeeStrategy(newGsm.getFeeStrategy()).getBuyFee(1e4),
+      0.0015e4,
+      'new GSM redemption fee changed'
+    );
+    assertEq(
+      IGsmFeeStrategy(newGsm.getFeeStrategy()).getSellFee(1e4),
+      0,
+      'new GSM mint fee changed'
     );
   }
 

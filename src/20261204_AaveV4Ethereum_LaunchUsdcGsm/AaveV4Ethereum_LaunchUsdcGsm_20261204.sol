@@ -36,8 +36,8 @@ contract AaveV4Ethereum_LaunchUsdcGsm_20261204 is AaveV4PayloadEthereum {
   // https://etherscan.io/address/0xfDB0090A92d20EE39d82ac680477b1F58f0A23dE
   address public constant FEE_STRATEGY_GSM_USDC = 0xfDB0090A92d20EE39d82ac680477b1F58f0A23dE;
 
-  bytes32 public immutable SWAP_FREEZER_ROLE = IGsm(GhoEthereum.GSM_USDC).SWAP_FREEZER_ROLE();
-  bytes32 public immutable CONFIGURATOR_ROLE = IGsm(GhoEthereum.GSM_USDC).CONFIGURATOR_ROLE();
+  bytes32 public immutable SWAP_FREEZER_ROLE = IGsm(NEW_GSM_USDC).SWAP_FREEZER_ROLE();
+  bytes32 public immutable CONFIGURATOR_ROLE = IGsm(NEW_GSM_USDC).CONFIGURATOR_ROLE();
 
   function hubSpokeConfigUpdates()
     public
