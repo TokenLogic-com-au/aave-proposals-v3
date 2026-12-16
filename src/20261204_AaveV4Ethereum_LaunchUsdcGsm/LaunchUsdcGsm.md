@@ -35,6 +35,8 @@ USDC held by the Aave V4 USDC GSM becomes supply on the Core Hub. It deepens the
 
 | Parameter                    | Value                                                                                                                                     |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| GSM Address                  | [`0x382b8431B4b141A7420F0E01229B005309246fEe`](https://etherscan.io/address/0x382b8431B4b141A7420F0E01229B005309246fEe)                   |
+| GSM registry                 | [`0x167527DB01325408696326e3580cd8e55D99Dc1A`](https://etherscan.io/address/0x167527DB01325408696326e3580cd8e55D99Dc1A)                   |
 | Underlying                   | waCoreUSDC (Aave V4 Core Hub USDC TokenizationSpoke)                                                                                      |
 | Exposure Cap                 | 10M waCoreUSDC                                                                                                                            |
 | GhoReserve Limit             | 12M GHO                                                                                                                                   |
