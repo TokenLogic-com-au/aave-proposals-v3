@@ -74,5 +74,6 @@ Blockchain where voting occurs. Default: Avalanche (for gas savings).
 ## Related documentation
 
 - [README.md](../README.md) - Repository overview and architecture
+- [Contributing Guide](../CONTRIBUTING.md) - Conventions for proposal PRs
 - [Generator Guide](../generator/README.md) - Using the generator CLI
 - [TESTING_GUIDE.md](./TESTING_GUIDE.md) - Testing workflows and infrastructure
